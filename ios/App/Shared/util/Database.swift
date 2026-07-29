@@ -13,13 +13,9 @@ class Database {
         return Database()
     }()
 
-    private init() {
-      do {
-        try cleanExpiredLogs()
-      } catch {
-          debugPrint(error)
-      }
-    }
+    // Keep initialization read-only and bounded; synchronous cleanup of a large log
+    // collection can exceed the iOS launch deadline.
+    private init() {}
     
     public func setServerConnectionConfig(config: ServerConnectionConfig) {
         let config = config
@@ -294,6 +290,19 @@ class Database {
             return []
         }
     }
+
+    public func getRecentLogs(limit: Int) -> [LogEntry] {
+        guard limit > 0 else { return [] }
+        do {
+            let realm = try Realm()
+            let newest = realm.objects(LogEntry.self)
+                .sorted(byKeyPath: "timestamp", ascending: false)
+            return Array(newest.prefix(limit).reversed())
+        } catch {
+            debugPrint(error)
+            return []
+        }
+    }
     
     public func clearLogs() throws {
         do {
@@ -309,24 +318,4 @@ class Database {
         }
     }
     
-    private func cleanExpiredLogs() throws {
-        let realm = try Realm()
-        let numberOfHoursToKeep = 48
-        let keepLogCutoff = Date().addingTimeInterval(TimeInterval(-1 * numberOfHoursToKeep * 3600))
-        
-        let allLogs = getAllLogs()
-        var logsRemoved = 0
-        try? realm.write {
-            allLogs.forEach { log in
-                if log.timestamp < Int(keepLogCutoff.timeIntervalSince1970) {
-                    realm.delete(log)
-                    logsRemoved += 1
-                }
-            }
-        }
-        
-        if logsRemoved > 0 {
-            AbsLogger.info(message: "cleanLogs: Removed \(logsRemoved) logs older than \(numberOfHoursToKeep) hours")
-        }
-    }
 }

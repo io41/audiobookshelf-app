@@ -20,6 +20,7 @@ func fileName(file: String = #file) -> String {
 
 @objc(AbsLogger)
 public class AbsLogger: CAPPlugin, CAPBridgedPlugin {
+    private static let maximumVisibleLogs = 1_000
     public var identifier = "AbsLoggerPlugin"
     public var jsName = "AbsLogger"
     public let pluginMethods: [CAPPluginMethod] = [
@@ -104,7 +105,7 @@ public class AbsLogger: CAPPlugin, CAPBridgedPlugin {
     
     @objc func getAllLogs(_ call: CAPPluginCall) {
         do {
-            let logs = Database.shared.getAllLogs()
+            let logs = Database.shared.getRecentLogs(limit: Self.maximumVisibleLogs)
             call.resolve([ "value": try logs.asDictionaryArray()])
         } catch {
             call.reject("Failed to get logs", "100", error)
