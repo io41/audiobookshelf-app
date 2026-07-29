@@ -25,9 +25,10 @@ class DownloadItemPart: Object, Codable {
     @Persisted var destinationUri: String?
     @Persisted var progress: Double = 0
     @Persisted var bytesDownloaded: Double = 0
+    @Persisted var resumeAttempts: Int = 0
     
     private enum CodingKeys : String, CodingKey {
-        case id, downloadItemId, filename, fileSize, itemTitle, completed, moved, failed, progress, bytesDownloaded
+        case id, downloadItemId, filename, fileSize, itemTitle, completed, moved, failed, progress, bytesDownloaded, resumeAttempts
     }
     
     override init() {
@@ -46,6 +47,7 @@ class DownloadItemPart: Object, Codable {
         failed = try values.decode(Bool.self, forKey: .failed)
         progress = try values.decode(Double.self, forKey: .progress)
         bytesDownloaded = try values.decode(Double.self, forKey: .bytesDownloaded)
+        resumeAttempts = (try? values.decode(Int.self, forKey: .resumeAttempts)) ?? 0
     }
     
     func encode(to encoder: Encoder) throws {
@@ -60,11 +62,12 @@ class DownloadItemPart: Object, Codable {
         try container.encode(failed, forKey: .failed)
         try container.encode(progress, forKey: .progress)
         try container.encode(bytesDownloaded, forKey: .bytesDownloaded)
+        try container.encode(resumeAttempts, forKey: .resumeAttempts)
     }
 }
 
 extension DownloadItemPart {
-    convenience init(downloadItemId: String, filename: String, destination: String, itemTitle: String, serverPath: String, audioTrack: AudioTrack?, episode: PodcastEpisode?, ebookFile: EBookFile?, size: Double) {
+    convenience init(downloadItemId: String, filename: String, destination: String, itemTitle: String, serverPath: String, serverAddress: String, token: String, audioTrack: AudioTrack?, episode: PodcastEpisode?, ebookFile: EBookFile?, size: Double) {
         self.init()
         
         self.id = destination.toBase64()
@@ -77,8 +80,7 @@ extension DownloadItemPart {
         self.episode = PodcastEpisode.detachCopy(of: episode)
         self.ebookFile = EBookFile.detachCopy(of: ebookFile)
         
-        let config = Store.serverConfig!
-        var downloadUrl = "\(config.address)\(serverPath)?token=\(config.token)"
+        var downloadUrl = "\(serverAddress)\(serverPath)?token=\(token)"
         if (serverPath.hasSuffix("/cover")) {
             downloadUrl += "&format=jpeg" // For cover images force to jpeg
         }
@@ -96,7 +98,7 @@ extension DownloadItemPart {
     
     var destinationURL: URL? {
         if let destinationUri = self.destinationUri {
-            return AbsDownloader.itemDownloadFolder(path: destinationUri)
+            return AbsDownloader.downloadsDirectory.appendingPathComponent(destinationUri)
         } else {
             return nil
         }

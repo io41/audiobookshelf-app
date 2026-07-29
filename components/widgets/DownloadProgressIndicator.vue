@@ -64,7 +64,7 @@ export default {
         this.$store.commit('globals/updateLocalMediaProgress', data.localMediaProgress)
       }
 
-      this.$store.commit('globals/removeItemDownload', data.libraryItemId)
+      this.$store.commit('globals/removeItemDownload', data.downloadItemId || data.libraryItemId)
     },
     onDownloadItem(downloadItem) {
       console.log('DownloadProgressIndicator onDownloadItem', JSON.stringify(downloadItem))

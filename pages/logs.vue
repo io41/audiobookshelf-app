@@ -138,7 +138,7 @@ export default {
       this.isLoading = true
       AbsLogger.getAllLogs()
         .then((logData) => {
-          const logs = logData.value || []
+          const logs = (logData.value || []).slice(-1000)
           this.logs = logs.map((log) => {
             log.maskedMessage = this.maskLogMessage(log.message)
             return log
@@ -159,7 +159,7 @@ export default {
     AbsLogger.addListener('onLog', (log) => {
       log.maskedMessage = this.maskLogMessage(log.message)
       this.logs.push(log)
-      this.logs.sort((a, b) => a.timestamp - b.timestamp)
+      if (this.logs.length > 1000) this.logs.splice(0, this.logs.length - 1000)
 
       this.$nextTick(() => {
         this.scrollToBottom()
